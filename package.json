@@ -1,0 +1,25 @@
+{
+  "name": "magizham-food-products",
+  "version": "1.0.0",
+  "description": "Magizham Food Products - Traditional homemade spice powders, pickles, millets, snacks and ready mixes. E-commerce landing page with multilingual support (English/Tamil).",
+  "main": "index.html",
+  "private": true,
+  "scripts": {
+    "dev": "live-server . --port=5501 --open index.html"
+  },
+  "keywords": [
+    "magizham",
+    "food",
+    "homemade",
+    "spices",
+    "pickles",
+    "millets",
+    "tamil-nadu",
+    "ecommerce"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}
