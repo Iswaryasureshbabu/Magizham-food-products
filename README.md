@@ -282,3 +282,4 @@ npm run test:ui   # optional: needs `pip install playwright` and `playwright ins
   the test environment; look at the Tamil pages on a real device.
 * Category pages show no descriptive sentence until you provide verified text (the old sentences were not from the pamphlet and included medicinal claims).
 * Checkout has no online payment gateway.
+"# Magizham-food-products" 

@@ -87,16 +87,32 @@ function mapCartItem(row) {
 /** Order row -> API shape */
 function mapOrder(row) {
   const total = toNumber(row.total_amount);
+  const subtotal = toNumber(row.subtotal === undefined || row.subtotal === null ? row.total_amount : row.subtotal);
+  const deliveryCharge = toNumber(row.delivery_charge || 0);
   return {
     id: row.id,
+    order_number: row.order_number || null,
     user_id: row.user_id,
+    subtotal,
+    subtotal_display: formatPrice(subtotal),
+    delivery_charge: deliveryCharge,
+    delivery_charge_display: formatPrice(deliveryCharge),
     total_amount: total,
     total_amount_display: formatPrice(total),
     order_status: row.order_status,
+    payment_method: row.payment_method || 'cod',
+    payment_status: row.payment_status || 'pending',
     customer_name: row.customer_name,
     phone: row.phone,
+    email: row.email || null,
     delivery_address: row.delivery_address,
+    city: row.city || null,
+    district: row.district || null,
+    state: row.state || null,
+    pincode: row.pincode || null,
+    delivery_instructions: row.delivery_instructions || null,
     created_at: row.created_at,
+    updated_at: row.updated_at,
     items: row.items ? row.items.map(mapOrderItem) : undefined,
     item_count: row.item_count === undefined ? undefined : Number(row.item_count)
   };
@@ -133,6 +149,23 @@ function mapUser(row) {
   };
 }
 
+/** Review row -> API shape (joined with the reviewer and product names) */
+function mapReview(row) {
+  return {
+    id: row.id,
+    product_id: row.product_id,
+    product_name: row.product_name || null,
+    product_name_ta: row.product_name_ta || null,
+    user_id: row.user_id,
+    customer_name: row.customer_name || null,
+    rating: Number(row.rating),
+    comment: row.comment || null,
+    is_approved: !!row.is_approved,
+    created_at: row.created_at,
+    updated_at: row.updated_at
+  };
+}
+
 module.exports = {
   formatPrice,
   toNumber,
@@ -141,5 +174,6 @@ module.exports = {
   mapCartItem,
   mapOrder,
   mapOrderItem,
-  mapUser
+  mapUser,
+  mapReview
 };

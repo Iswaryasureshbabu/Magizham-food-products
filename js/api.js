@@ -254,6 +254,15 @@ var MagizhamAPI = (function () {
       return request('GET', '/products/' + encodeURIComponent(id));
     },
 
+    /* ---------- reviews ---------- */
+
+    getProductReviews: function (id) {
+      return request('GET', '/products/' + encodeURIComponent(id) + '/reviews');
+    },
+    createReview: function (id, payload) {
+      return request('POST', '/products/' + encodeURIComponent(id) + '/reviews', payload);
+    },
+
     /* ---------- authentication ---------- */
 
     register: function (payload) {
@@ -340,10 +349,37 @@ var MagizhamAPI = (function () {
       orders: function (status) {
         return request('GET', '/admin/orders' + (status ? '?status=' + encodeURIComponent(status) : ''));
       },
+      searchOrders: function (params) {
+        var pairs = [];
+        if (params) {
+          for (var key in params) {
+            if (Object.prototype.hasOwnProperty.call(params, key) && params[key]) {
+              pairs.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
+            }
+          }
+        }
+        return request('GET', '/admin/orders' + (pairs.length ? '?' + pairs.join('&') : ''));
+      },
       updateOrderStatus: function (id, orderStatus) {
         return request('PATCH', '/admin/orders/' + encodeURIComponent(id), {
           order_status: orderStatus
         });
+      },
+      updatePaymentStatus: function (id, paymentStatus) {
+        return request('PATCH', '/admin/orders/' + encodeURIComponent(id) + '/payment', {
+          payment_status: paymentStatus
+        });
+      },
+      reviews: function (status) {
+        return request('GET', '/admin/reviews' + (status ? '?status=' + encodeURIComponent(status) : ''));
+      },
+      setReviewApproved: function (id, isApproved) {
+        return request('PATCH', '/admin/reviews/' + encodeURIComponent(id), {
+          is_approved: isApproved
+        });
+      },
+      deleteReview: function (id) {
+        return request('DELETE', '/admin/reviews/' + encodeURIComponent(id));
       },
       users: function () {
         return request('GET', '/admin/users');

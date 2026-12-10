@@ -144,6 +144,31 @@ CREATE INDEX IF NOT EXISTS idx_orders_user   ON orders (user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (order_status);
 
 -- ---------------------------------------------------------------
+--  orders - e-commerce columns added for the online checkout.
+--  Every statement is idempotent so the migration can be re-run.
+-- ---------------------------------------------------------------
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_number          VARCHAR(30);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS email                 VARCHAR(255);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS city                  VARCHAR(120);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS district              VARCHAR(120);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS state                 VARCHAR(120);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS pincode               VARCHAR(12);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_instructions TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS subtotal              NUMERIC(10,2);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_charge       NUMERIC(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method        VARCHAR(30)   NOT NULL DEFAULT 'cod';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status        VARCHAR(30)   NOT NULL DEFAULT 'pending';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS updated_at            TIMESTAMPTZ   NOT NULL DEFAULT NOW();
+
+-- Backfill the orders that existed before the online checkout was added.
+UPDATE orders SET subtotal = total_amount WHERE subtotal IS NULL;
+UPDATE orders SET order_number = 'MZ' || LPAD(id::text, 6, '0') WHERE order_number IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_number   ON orders (order_number);
+CREATE INDEX IF NOT EXISTS        idx_orders_payment_status ON orders (payment_status);
+
+-- ---------------------------------------------------------------
 --  order_items
 -- ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS order_items (
@@ -170,6 +195,36 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items (order_id);
 
 -- ---------------------------------------------------------------
+--  reviews
+--  One review per customer and product. Reviews become visible on
+--  the product page only after an administrator approves them.
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS reviews (
+    id          SERIAL PRIMARY KEY,
+    product_id  INTEGER NOT NULL,
+    user_id     INTEGER NOT NULL,
+    rating      INTEGER NOT NULL,
+    comment     TEXT,
+    is_approved BOOLEAN     NOT NULL DEFAULT FALSE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT reviews_product_fk FOREIGN KEY (product_id)
+        REFERENCES products (id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+    CONSTRAINT reviews_user_fk FOREIGN KEY (user_id)
+        REFERENCES users (id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+    CONSTRAINT reviews_rating_check CHECK (rating BETWEEN 1 AND 5),
+    CONSTRAINT reviews_unique UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_product  ON reviews (product_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_approved ON reviews (is_approved);
+
+-- ---------------------------------------------------------------
 --  keep products.updated_at fresh automatically
 -- ---------------------------------------------------------------
 CREATE OR REPLACE FUNCTION set_updated_at()
@@ -188,6 +243,16 @@ CREATE TRIGGER trg_products_updated_at
 DROP TRIGGER IF EXISTS trg_cart_items_updated_at ON cart_items;
 CREATE TRIGGER trg_cart_items_updated_at
     BEFORE UPDATE ON cart_items
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_orders_updated_at ON orders;
+CREATE TRIGGER trg_orders_updated_at
+    BEFORE UPDATE ON orders
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_reviews_updated_at ON reviews;
+CREATE TRIGGER trg_reviews_updated_at
+    BEFORE UPDATE ON reviews
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 COMMIT;

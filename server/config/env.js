@@ -71,6 +71,13 @@ module.exports = {
   cookieName: 'magizham_session',
   cookieSecure: process.env.COOKIE_SECURE === 'true' || isProduction,
 
+  // Delivery pricing rules. Sensible defaults are used when the values are
+  // not set in .env; the values are only ever applied on the server.
+  delivery: {
+    fee: toInt('DELIVERY_FEE', 50),
+    freeThreshold: toInt('FREE_DELIVERY_THRESHOLD', 1000)
+  },
+
   admin: {
     email: process.env.ADMIN_EMAIL || 'admin@magizhamfoods.com',
     password: process.env.ADMIN_PASSWORD || '',

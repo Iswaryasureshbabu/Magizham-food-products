@@ -12,8 +12,10 @@
   var lang = MagizhamUI.currentLang();
   var categories = [];
   var products = [];
+  var reviews = [];
 
   var STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+  var PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
 
   function label(key, fallback) {
     var t = (typeof translations !== 'undefined') ? translations[lang] : null;
@@ -58,6 +60,7 @@
       { value: stats.category_count, label: 'Categories' },
       { value: stats.customer_count, label: 'Customers' },
       { value: stats.low_stock_count, label: 'Low stock items' },
+      { value: stats.pending_review_count || 0, label: 'Reviews to approve' },
       { value: MagizhamUI.formatPrice(stats.revenue), label: 'Revenue' }
     ];
 
@@ -199,25 +202,82 @@
     }
 
     body.innerHTML = orders.map(function (order) {
-      var options = STATUSES.map(function (status) {
+      var statusOptions = STATUSES.map(function (status) {
         return '<option value="' + status + '"' +
           (status === order.order_status ? ' selected' : '') + '>' + status + '</option>';
       }).join('');
 
+      var paymentOptions = PAYMENT_STATUSES.map(function (status) {
+        return '<option value="' + status + '"' +
+          (status === order.payment_status ? ' selected' : '') + '>' + status + '</option>';
+      }).join('');
+
+      var number = order.order_number || ('#' + order.id);
+
       return '<tr>' +
-        '<td>' + esc(order.id) + '</td>' +
-        '<td>' + esc(order.customer_name) + '<div class="mz-qty">' + esc(order.customer_email || '') + '</div></td>' +
+        '<td><strong>' + esc(number) + '</strong>' +
+          '<div class="mz-qty">' + esc(order.customer_name) + '</div>' +
+          '<div class="mz-qty">' + esc(order.customer_email || order.email || '') + '</div></td>' +
         '<td>' + esc(order.phone) + '</td>' +
         '<td>' + esc(order.total_amount_display) + '</td>' +
-        '<td><select class="mz-order-status" data-order="' + order.id + '">' + options + '</select></td>' +
+        '<td><select class="mz-payment-status" data-order="' + order.id + '">' + paymentOptions + '</select></td>' +
+        '<td><select class="mz-order-status" data-order="' + order.id + '">' + statusOptions + '</select></td>' +
         '<td><button class="mz-btn small ghost" data-order-detail="' + order.id + '">Details</button></td>' +
       '</tr>';
     }).join('');
   }
 
-  function loadOrders(status) {
-    return MagizhamAPI.admin.orders(status).then(function (data) {
-      renderOrders((data && data.orders) || []);
+  function loadOrders(status, search) {
+    return MagizhamAPI.admin.searchOrders({ status: status || '', search: search || '' })
+      .then(function (data) {
+        renderOrders((data && data.orders) || []);
+      });
+  }
+
+  /* ---------------------------------------------------------- */
+  /*  Reviews                                                   */
+  /* ---------------------------------------------------------- */
+
+  function renderReviews() {
+    var body = document.getElementById('adminReviewsBody');
+    if (!body) return;
+
+    if (!reviews.length) {
+      body.innerHTML = '<tr><td colspan="6" class="mz-empty">No reviews yet.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = reviews.map(function (review) {
+      var name = MagizhamUI.pick(
+        { name: review.product_name, name_ta: review.product_name_ta },
+        'name',
+        lang
+      );
+      var status = review.is_approved
+        ? '<span class="mz-badge active" style="background:#e8f5e9;color:#2e7d32;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;">Approved</span>'
+        : '<span class="mz-badge inactive" style="background:#fff8e1;color:#8d6e00;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;">Pending</span>';
+      var stars = '\u2605'.repeat(Number(review.rating) || 0);
+
+      return '<tr>' +
+        '<td>' + esc(review.id) + '</td>' +
+        '<td>' + esc(name) + '</td>' +
+        '<td>' + esc(review.customer_name || '') + '</td>' +
+        '<td><span style="color:#e59a00">' + stars + '</span>' +
+          '<div class="mz-qty">' + esc(review.comment || '') + '</div></td>' +
+        '<td>' + status + '</td>' +
+        '<td>' +
+          '<button class="mz-btn small ghost" data-review-toggle="' + review.id + '">' +
+            (review.is_approved ? 'Unapprove' : 'Approve') + '</button> ' +
+          '<button class="mz-btn small danger" data-review-delete="' + review.id + '">Delete</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function loadReviews(status) {
+    return MagizhamAPI.admin.reviews(status).then(function (data) {
+      reviews = (data && data.reviews) || [];
+      renderReviews();
     });
   }
 
@@ -503,6 +563,39 @@
       return;
     }
 
+    var reviewToggle = event.target.closest('[data-review-toggle]');
+    if (reviewToggle) {
+      var toggleId = reviewToggle.getAttribute('data-review-toggle');
+      var review = reviews.filter(function (item) {
+        return String(item.id) === toggleId;
+      })[0];
+      if (!review) return;
+      MagizhamAPI.admin.setReviewApproved(toggleId, !review.is_approved)
+        .then(function () {
+          MagizhamUI.toast('The review was updated.', 'info');
+          return loadReviews();
+        })
+        .catch(function (err) {
+          MagizhamUI.reportError(err, 'The review could not be updated.');
+        });
+      return;
+    }
+
+    var reviewDelete = event.target.closest('[data-review-delete]');
+    if (reviewDelete) {
+      var deleteReviewId = reviewDelete.getAttribute('data-review-delete');
+      if (!window.confirm('Delete this review?')) return;
+      MagizhamAPI.admin.deleteReview(deleteReviewId)
+        .then(function () {
+          MagizhamUI.toast('The review was deleted.', 'info');
+          return loadReviews();
+        })
+        .catch(function (err) {
+          MagizhamUI.reportError(err, 'The review could not be deleted.');
+        });
+      return;
+    }
+
     var orderDetail = event.target.closest('[data-order-detail]');
     if (orderDetail) {
       var orderId = orderDetail.getAttribute('data-order-detail');
@@ -513,13 +606,21 @@
           var lines = (order.items || []).map(function (item) {
             return item.product_name + ' x ' + item.quantity + ' = ' + item.subtotal_display;
           }).join('\n');
+          var address = [order.delivery_address, order.city, order.district, order.state, order.pincode]
+            .filter(function (part) { return part; })
+            .join(', ');
           window.alert(
-            'Order #' + order.id + '\n' +
-            order.customer_name + ' (' + order.customer_email + ')\n' +
+            'Order ' + (order.order_number || ('#' + order.id)) + '\n' +
+            order.customer_name + ' (' + (order.customer_email || order.email || '') + ')\n' +
             order.phone + '\n' +
-            order.delivery_address + '\n\n' +
+            address + '\n\n' +
             lines + '\n\n' +
-            'Total: ' + order.total_amount_display
+            'Subtotal: ' + order.subtotal_display + '\n' +
+            'Delivery: ' + order.delivery_charge_display + '\n' +
+            'Total: ' + order.total_amount_display + '\n' +
+            'Payment: ' + order.payment_method + ' / ' + order.payment_status + '\n' +
+            'Status: ' + order.order_status +
+            (order.delivery_instructions ? '\n\nNotes: ' + order.delivery_instructions : '')
           );
         })
         .catch(function (err) {
@@ -530,17 +631,41 @@
 
   document.addEventListener('change', function (event) {
     var select = event.target.closest('.mz-order-status');
-    if (!select) return;
-    var orderId = select.getAttribute('data-order');
-    MagizhamAPI.admin.updateOrderStatus(orderId, select.value)
-      .then(function () {
-        MagizhamUI.toast('The order status was updated.', 'info');
-        return loadOrders();
-      })
-      .catch(function (err) {
-        MagizhamUI.reportError(err, 'The order status could not be updated.');
-        return loadOrders();
+    if (select) {
+      var orderId = select.getAttribute('data-order');
+      MagizhamAPI.admin.updateOrderStatus(orderId, select.value)
+        .then(function () {
+          MagizhamUI.toast('The order status was updated.', 'info');
+          return loadOrders(currentOrderStatus(), currentOrderSearch());
+        })
+        .catch(function (err) {
+          MagizhamUI.reportError(err, 'The order status could not be updated.');
+          return loadOrders(currentOrderStatus(), currentOrderSearch());
+        });
+      return;
+    }
+
+    var paymentSelect = event.target.closest('.mz-payment-status');
+    if (paymentSelect) {
+      var paymentOrderId = paymentSelect.getAttribute('data-order');
+      MagizhamAPI.admin.updatePaymentStatus(paymentOrderId, paymentSelect.value)
+        .then(function () {
+          MagizhamUI.toast('The payment status was updated.', 'info');
+          return loadOrders(currentOrderStatus(), currentOrderSearch());
+        })
+        .catch(function (err) {
+          MagizhamUI.reportError(err, 'The payment status could not be updated.');
+          return loadOrders(currentOrderStatus(), currentOrderSearch());
+        });
+      return;
+    }
+
+    var reviewFilter = event.target.closest('#adminReviewFilter');
+    if (reviewFilter) {
+      loadReviews(reviewFilter.value).catch(function (err) {
+        MagizhamUI.reportError(err, 'The reviews could not be loaded.');
       });
+    }
   });
 
   /* ---------------------------------------------------------- */
@@ -564,10 +689,33 @@
   var orderFilter = document.getElementById('adminOrderFilter');
   if (orderFilter) {
     orderFilter.addEventListener('change', function () {
-      loadOrders(orderFilter.value).catch(function (err) {
+      loadOrders(orderFilter.value, currentOrderSearch()).catch(function (err) {
         MagizhamUI.reportError(err, 'The orders could not be loaded.');
       });
     });
+  }
+
+  var orderSearch = document.getElementById('adminOrderSearch');
+  if (orderSearch) {
+    var orderSearchTimer = null;
+    orderSearch.addEventListener('input', function () {
+      clearTimeout(orderSearchTimer);
+      orderSearchTimer = setTimeout(function () {
+        loadOrders(currentOrderStatus(), orderSearch.value.trim()).catch(function (err) {
+          MagizhamUI.reportError(err, 'The orders could not be loaded.');
+        });
+      }, 300);
+    });
+  }
+
+  function currentOrderStatus() {
+    var el = document.getElementById('adminOrderFilter');
+    return el ? el.value : '';
+  }
+
+  function currentOrderSearch() {
+    var el = document.getElementById('adminOrderSearch');
+    return el ? el.value.trim() : '';
   }
 
   /* ---------------------------------------------------------- */
@@ -588,6 +736,7 @@
         loadCategories(),
         loadProducts(),
         loadOrders(),
+        loadReviews(),
         loadUsers()
       ]).catch(function (err) {
         MagizhamUI.reportError(err, 'The administration data could not be loaded.');

@@ -89,7 +89,7 @@ var MagizhamCatalog = (function () {
           weight: product.weight,
           price: product.price,
           avail: product.avail,
-          url: 'category.html?type=' + key
+          url: 'product-details.html?id=' + encodeURIComponent(product.id)
         });
       });
     });

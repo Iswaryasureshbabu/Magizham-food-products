@@ -32,7 +32,7 @@ const { validate } = require('../middleware/validate');
 const { requireAdmin } = require('../middleware/auth');
 const asyncHandler = require('../utils/async-handler');
 const { ok, created, notFound, badRequest, conflict } = require('../utils/api-response');
-const { mapProduct, mapCategory, mapOrder, mapUser, toNumber } = require('../utils/mappers');
+const { mapProduct, mapCategory, mapOrder, mapUser, mapReview, toNumber } = require('../utils/mappers');
 
 const router = express.Router();
 
@@ -62,7 +62,8 @@ router.get(
         (SELECT COUNT(*)::int FROM orders WHERE order_status = 'pending') AS pending_count,
         (SELECT COALESCE(SUM(total_amount), 0)::numeric(12,2) FROM orders
           WHERE order_status <> 'cancelled')                         AS revenue,
-        (SELECT COUNT(*)::int FROM products WHERE stock_quantity <= 5) AS low_stock_count;
+        (SELECT COUNT(*)::int FROM products WHERE stock_quantity <= 5) AS low_stock_count,
+        (SELECT COUNT(*)::int FROM reviews WHERE is_approved = FALSE) AS pending_review_count;
     `);
 
     return ok(res, { stats: row });
@@ -522,18 +523,32 @@ router.get(
   '/orders',
   asyncHandler(async (req, res) => {
     const status = req.query.status ? String(req.query.status).trim() : '';
+    const search = req.query.search ? String(req.query.search).trim() : '';
     const params = [];
-    let where = '';
+    const conditions = [];
 
     if (status) {
       params.push(status);
-      where = `WHERE o.order_status = $${params.length}`;
+      conditions.push(`o.order_status = $${params.length}`);
     }
+    if (search) {
+      params.push(`%${search}%`);
+      conditions.push(
+        `(o.order_number ILIKE $${params.length} OR o.customer_name ILIKE $${params.length} ` +
+          `OR o.phone ILIKE $${params.length} OR o.email ILIKE $${params.length} ` +
+          `OR u.email ILIKE $${params.length})`
+      );
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const orders = (
       await query(
-        `SELECT o.id, o.user_id, o.total_amount, o.order_status, o.customer_name,
-                o.phone, o.delivery_address, o.created_at, u.email AS customer_email,
+        `SELECT o.id, o.order_number, o.subtotal, o.delivery_charge, o.total_amount,
+                o.order_status, o.payment_method, o.payment_status, o.customer_name,
+                o.phone, o.email, o.delivery_address, o.city, o.district, o.state,
+                o.pincode, o.delivery_instructions, o.created_at, o.updated_at,
+                u.email AS customer_email,
                 COALESCE(SUM(oi.quantity), 0)::int AS item_count
            FROM orders o
            JOIN users u ON u.id = o.user_id
@@ -574,8 +589,11 @@ router.get(
       return notFound(res, 'Order not found.');
     }
     const order = await queryOne(
-      `SELECT o.id, o.user_id, o.total_amount, o.order_status, o.customer_name,
-              o.phone, o.delivery_address, o.created_at, u.email AS customer_email
+      `SELECT o.id, o.order_number, o.subtotal, o.delivery_charge, o.total_amount,
+              o.order_status, o.payment_method, o.payment_status, o.customer_name,
+              o.phone, o.email, o.delivery_address, o.city, o.district, o.state,
+              o.pincode, o.delivery_instructions, o.created_at, o.updated_at,
+              u.email AS customer_email
          FROM orders o JOIN users u ON u.id = o.user_id
         WHERE o.id = $1`,
       [id]
@@ -653,6 +671,120 @@ router.patch(
       [id]
     );
     return ok(res, { order: mapOrder(updated) });
+  })
+);
+
+/* ------------------------------------------------------------------ */
+/*  Payment status (Cash on Delivery)                                 */
+/* ------------------------------------------------------------------ */
+
+const paymentStatusSchema = z.object({
+  payment_status: z.enum(['pending', 'paid', 'failed', 'refunded'])
+});
+
+router.patch(
+  '/orders/:id/payment',
+  validate(paymentStatusSchema),
+  asyncHandler(async (req, res) => {
+    const id = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(id)) {
+      return notFound(res, 'Order not found.');
+    }
+
+    const { payment_status } = req.body;
+
+    const updated = await queryOne(
+      `UPDATE orders SET payment_status = $2 WHERE id = $1
+        RETURNING id, order_number, subtotal, delivery_charge, total_amount,
+                  order_status, payment_method, payment_status, customer_name,
+                  phone, email, delivery_address, city, district, state, pincode,
+                  delivery_instructions, created_at, updated_at`,
+      [id, payment_status]
+    );
+    if (!updated) {
+      return notFound(res, 'Order not found.');
+    }
+
+    return ok(res, { order: mapOrder(updated) });
+  })
+);
+
+/* ------------------------------------------------------------------ */
+/*  Reviews moderation                                                */
+/* ------------------------------------------------------------------ */
+
+router.get(
+  '/reviews',
+  asyncHandler(async (req, res) => {
+    const status = req.query.status ? String(req.query.status).trim() : '';
+    let where = '';
+
+    if (status === 'pending') where = 'WHERE r.is_approved = FALSE';
+    else if (status === 'approved') where = 'WHERE r.is_approved = TRUE';
+
+    const rows = (
+      await query(
+        `SELECT r.id, r.product_id, r.user_id, r.rating, r.comment,
+                r.is_approved, r.created_at, r.updated_at,
+                u.name AS customer_name, p.product_name, p.product_name_ta
+           FROM reviews r
+           JOIN users u ON u.id = r.user_id
+           JOIN products p ON p.id = r.product_id
+           ${where}
+          ORDER BY r.is_approved ASC, r.created_at DESC, r.id DESC`
+      )
+    ).rows;
+
+    return ok(res, { reviews: rows.map(mapReview) });
+  })
+);
+
+const reviewModerationSchema = z.object({ is_approved: z.coerce.boolean() });
+
+router.patch(
+  '/reviews/:id',
+  validate(reviewModerationSchema),
+  asyncHandler(async (req, res) => {
+    const id = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(id)) {
+      return notFound(res, 'Review not found.');
+    }
+
+    const updated = await queryOne(
+      `UPDATE reviews SET is_approved = $2 WHERE id = $1 RETURNING id`,
+      [id, req.body.is_approved]
+    );
+    if (!updated) {
+      return notFound(res, 'Review not found.');
+    }
+
+    const row = await queryOne(
+      `SELECT r.id, r.product_id, r.user_id, r.rating, r.comment,
+              r.is_approved, r.created_at, r.updated_at,
+              u.name AS customer_name, p.product_name, p.product_name_ta
+         FROM reviews r
+         JOIN users u ON u.id = r.user_id
+         JOIN products p ON p.id = r.product_id
+        WHERE r.id = $1`,
+      [id]
+    );
+
+    return ok(res, { review: mapReview(row) });
+  })
+);
+
+router.delete(
+  '/reviews/:id',
+  asyncHandler(async (req, res) => {
+    const id = Number.parseInt(req.params.id, 10);
+    if (!Number.isInteger(id)) {
+      return notFound(res, 'Review not found.');
+    }
+    const deleted = await queryOne('DELETE FROM reviews WHERE id = $1 RETURNING id', [id]);
+    if (!deleted) {
+      return notFound(res, 'Review not found.');
+    }
+    return ok(res, { deleted: true, id });
   })
 );
 

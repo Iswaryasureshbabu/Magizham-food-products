@@ -64,10 +64,14 @@ function renderCategoryPage(catId) {
     var stockKey = inStock ? "inStock" : "outOfStock";
 
     div.innerHTML =
-      '<img src="' + MagizhamUI.imageSrc(prod.image) + '" alt="' + MagizhamUI.escapeHtml(prod.name) + '">' +
+      '<a class="product-media" href="product-details.html?id=' + prod.id + '">' +
+        '<img src="' + MagizhamUI.imageSrc(prod.image) + '" alt="' + MagizhamUI.escapeHtml(prod.name) + '">' +
+      '</a>' +
       '<div class="product-info">' +
-        '<h3 class="product-name-en">' + MagizhamUI.escapeHtml(prod.name) + '</h3>' +
-        '<h3 class="product-name-ta" style="display:none">' + MagizhamUI.escapeHtml(prod.nameTa) + '</h3>' +
+        '<a class="product-title-link" href="product-details.html?id=' + prod.id + '">' +
+          '<h3 class="product-name-en">' + MagizhamUI.escapeHtml(prod.name) + '</h3>' +
+          '<h3 class="product-name-ta" style="display:none">' + MagizhamUI.escapeHtml(prod.nameTa) + '</h3>' +
+        '</a>' +
         (prod.desc ? '<p class="product-desc product-desc-en">' + MagizhamUI.escapeHtml(prod.desc) + '</p>' : '') +
         (prod.descTa ? '<p class="product-desc product-desc-ta" style="display:none">' + MagizhamUI.escapeHtml(prod.descTa) + '</p>' : '') +
         '<p class="product-weight"><span data-key="weightLabel">Weight</span>: ' + MagizhamUI.escapeHtml(prod.weight) + '</p>' +
@@ -116,7 +120,7 @@ function setupCategorySearch(catId) {
       html = '<div class="no-results" data-key="noResults">No products found</div>';
     } else {
       matches.slice(0, 8).forEach(function(p) {
-        html += '<a href="#product-' + p.id + '"><img src="' + MagizhamUI.imageSrc(p.image) + '" alt="' + MagizhamUI.escapeHtml(p.name) + '"><span>' + MagizhamUI.escapeHtml(p.name) + '</span></a>';
+        html += '<a href="product-details.html?id=' + p.id + '"><img src="' + MagizhamUI.imageSrc(p.image) + '" alt="' + MagizhamUI.escapeHtml(p.name) + '"><span>' + MagizhamUI.escapeHtml(p.name) + '</span></a>';
       });
     }
     searchResults.innerHTML = html;

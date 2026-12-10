@@ -1,18 +1,26 @@
 // ==============================================
 // CART SYSTEM
 //
-// - guests keep their cart in localStorage (WhatsApp ordering stays intact)
+// - guests keep their cart in localStorage
 // - signed in customers get a cart that lives in PostgreSQL
-// - the visual design of the cart page is unchanged
+// - all ordering happens on the site (Cash on Delivery); WhatsApp is only
+//   used for enquiries
+// - delivery totals mirror the server rule (see server/utils/pricing.js)
 // ==============================================
 
-var WHATSAPP_NUMBER = "919842805607";
+var DELIVERY_FEE = 50;
+var FREE_DELIVERY_THRESHOLD = 1000;
 
 var cartState = {
   signedIn: false,
   serverItems: [],   // normalised items coming from the API
   itemCount: 0,
+  subtotal: 0,
+  deliveryCharge: 0,
   totalAmount: 0,
+  deliveryFee: DELIVERY_FEE,
+  freeThreshold: FREE_DELIVERY_THRESHOLD,
+  amountToFree: 0,
   ready: false
 };
 
@@ -106,8 +114,31 @@ function applyServerCart(cart) {
   var data = cart || {};
   cartState.serverItems = (data.items || []).map(normalizeServerItem);
   cartState.itemCount = Number(data.item_count || 0);
+  cartState.subtotal = MagizhamUI.toNumber(data.subtotal !== undefined ? data.subtotal : data.total_amount || 0);
+  cartState.deliveryCharge = MagizhamUI.toNumber(data.delivery_charge || 0);
   cartState.totalAmount = MagizhamUI.toNumber(data.total_amount || 0);
+  cartState.deliveryFee = MagizhamUI.toNumber(data.delivery_fee !== undefined ? data.delivery_fee : DELIVERY_FEE);
+  cartState.freeThreshold = MagizhamUI.toNumber(
+    data.free_delivery_threshold !== undefined ? data.free_delivery_threshold : FREE_DELIVERY_THRESHOLD
+  );
+  cartState.amountToFree = MagizhamUI.toNumber(data.amount_to_free_delivery || 0);
   updateCartBadge();
+}
+
+/** Delivery totals for the guest (localStorage) cart. */
+function guestTotals(items) {
+  var subtotal = 0;
+  (items || []).forEach(function (item) {
+    subtotal += (item.priceValue || priceNumber(item.price)) * (item.qty || 1);
+  });
+  subtotal = Math.round(subtotal * 100) / 100;
+  var deliveryCharge = subtotal > 0 && subtotal < FREE_DELIVERY_THRESHOLD ? DELIVERY_FEE : 0;
+  return {
+    subtotal: subtotal,
+    deliveryCharge: deliveryCharge,
+    totalAmount: Math.round((subtotal + deliveryCharge) * 100) / 100,
+    amountToFree: subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : FREE_DELIVERY_THRESHOLD - subtotal
+  };
 }
 
 function loadServerCart() {
@@ -173,8 +204,9 @@ function findProductFromButton(btn) {
   return { catId: catId, product: prod };
 }
 
-function magizhamAddToCart(catId, prod) {
+function magizhamAddToCart(catId, prod, quantity) {
   if (!prod) return;
+  var qty = Math.max(1, parseInt(quantity, 10) || 1);
 
   if (prod.avail === false) {
     MagizhamUI.toast("This product is currently unavailable.", "warn");
@@ -186,7 +218,7 @@ function magizhamAddToCart(catId, prod) {
   }
 
   if (cartState.signedIn) {
-    MagizhamAPI.addToCart(prod.id, 1)
+    MagizhamAPI.addToCart(prod.id, qty)
       .then(function (result) {
         applyServerCart(result && result.cart);
         renderCartPage(cartLang());
@@ -204,7 +236,7 @@ function magizhamAddToCart(catId, prod) {
     if (item.id === prod.id) existing = item;
   });
   if (existing) {
-    existing.qty = (existing.qty || 1) + 1;
+    existing.qty = (existing.qty || 1) + qty;
   } else {
     items.push({
       id: prod.id,
@@ -214,20 +246,52 @@ function magizhamAddToCart(catId, prod) {
       image: prod.image,
       weight: prod.weight,
       price: prod.price,
-      qty: 1
+      qty: qty
     });
   }
   saveCart(items);
   renderCartPage(cartLang());
 }
 
+/**
+ * "Buy Now" no longer opens WhatsApp - it adds the product and moves the
+ * customer to the on-site checkout (or to the cart for guests, where they can
+ * sign in first).
+ */
 function magizhamBuyNow(prod) {
-  var lang = cartLang();
-  var labels = cartLabels(lang);
-  var isTa = lang === "\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD";
-  var name = isTa ? prod.nameTa : prod.name;
-  var msg = labels.intro + name + " (" + prod.weight + ") - " + prod.price;
-  window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg), "_blank");
+  if (!prod) return;
+
+  if (cartState.signedIn) {
+    MagizhamAPI.addToCart(prod.id, 1)
+      .then(function () {
+        window.location.href = "checkout.html";
+      })
+      .catch(function (err) {
+        MagizhamUI.reportError(err, "The product could not be added to the cart.");
+      });
+    return;
+  }
+
+  var items = getCart();
+  var existing = null;
+  items.forEach(function (item) {
+    if (item.id === prod.id) existing = item;
+  });
+  if (existing) {
+    existing.qty = (existing.qty || 1) + 1;
+  } else {
+    items.push({
+      id: prod.id,
+      name: prod.name,
+      nameTa: prod.nameTa,
+      image: prod.image,
+      weight: prod.weight,
+      price: prod.price,
+      qty: 1
+    });
+  }
+  saveCart(items);
+  window.location.href = "cart.html";
 }
 
 function priceNumber(price) {
@@ -318,7 +382,12 @@ function cartLabels(lang) {
     remove: (t && t.cartRemove) || "Remove",
     weight: (t && t.weightLabel) || "Weight",
     price: (t && t.priceLabel) || "Price",
-    intro: (t && t.cartOrderIntro) || "Hello! I would like to order:\n"
+    subtotal: (t && t.cartSubtotal) || "Subtotal",
+    delivery: (t && t.cartDelivery) || "Delivery",
+    total: (t && t.cartTotal) || "Total",
+    free: (t && t.cartFreeDelivery) || "Free",
+    addMore: (t && t.cartAddMoreFree) || "Add {n} more for free delivery",
+    freeNote: (t && t.cartFreeNote) || "You have unlocked free delivery."
   };
 }
 
@@ -331,8 +400,10 @@ function renderCartPage(lang) {
   var items = currentCartItems();
   var emptyBox = document.getElementById("cartEmpty");
   var footer = document.getElementById("cartFooter");
+  var subtotalEl = document.getElementById("cartSubtotalValue");
+  var deliveryEl = document.getElementById("cartDeliveryValue");
   var totalEl = document.getElementById("cartTotalValue");
-  var waBtn = document.getElementById("cartWhatsApp");
+  var noteEl = document.getElementById("cartDeliveryNote");
 
   if (items.length === 0) {
     if (emptyBox) emptyBox.style.display = "";
@@ -345,15 +416,17 @@ function renderCartPage(lang) {
   if (emptyBox) emptyBox.style.display = "none";
   if (footer) footer.style.display = "";
 
-  var total = 0;
-  var msg = labels.intro;
+  var totals = cartState.signedIn
+    ? {
+        subtotal: cartState.subtotal,
+        deliveryCharge: cartState.deliveryCharge,
+        totalAmount: cartState.totalAmount,
+        amountToFree: cartState.amountToFree
+      }
+    : guestTotals(items);
 
   container.innerHTML = items.map(function (item) {
     var name = isTa ? (item.nameTa || item.name) : item.name;
-    var price = item.priceValue || priceNumber(item.price);
-    var lineTotal = price * (item.qty || 1);
-    total += lineTotal;
-    msg += "\u2022 " + name + " (" + item.weight + ") x " + item.qty + " = \u20B9" + lineTotal;
     return '' +
       '<div class="cart-item">' +
         '<img src="' + MagizhamUI.imageSrc(item.image) + '" alt="' + MagizhamUI.escapeHtml(item.name) + '">' +
@@ -371,13 +444,24 @@ function renderCartPage(lang) {
       '</div>';
   }).join("");
 
-  if (totalEl) totalEl.textContent = "\u20B9" + total;
-  if (waBtn) waBtn.href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(msg);
+  if (subtotalEl) subtotalEl.textContent = MagizhamUI.formatPrice(totals.subtotal);
+  if (deliveryEl) {
+    deliveryEl.textContent = totals.deliveryCharge === 0
+      ? labels.free
+      : MagizhamUI.formatPrice(totals.deliveryCharge);
+  }
+  if (totalEl) totalEl.textContent = MagizhamUI.formatPrice(totals.totalAmount);
+  if (noteEl) {
+    noteEl.textContent = totals.amountToFree > 0
+      ? labels.addMore.replace("{n}", MagizhamUI.formatPrice(totals.amountToFree))
+      : labels.freeNote;
+  }
+
   renderCheckoutButton(items.length);
 }
 
 /* ==============================================
-   CHECKOUT BUTTON (only for signed in customers)
+   CHECKOUT BUTTON
    ============================================== */
 
 function renderCheckoutButton(itemCount) {
@@ -385,21 +469,21 @@ function renderCheckoutButton(itemCount) {
   if (!actions) return;
 
   var existing = document.getElementById("mzCheckoutBtn");
-  if (!cartState.signedIn || !itemCount) {
+  if (!itemCount) {
     if (existing) existing.parentNode.removeChild(existing);
     return;
   }
   if (existing) return;
 
   var link = document.createElement("a");
-  link.href = "checkout.html";
+  link.href = cartState.signedIn ? "checkout.html" : "login.html?next=checkout.html";
   link.id = "mzCheckoutBtn";
   link.className = "btn cart-order";
   link.setAttribute("data-key", "cartCheckout");
-  link.innerHTML = '<i class="fa-solid fa-bag-shopping"></i> ' +
-    (typeof translations !== "undefined" && translations[cartLang()]
-      ? translations[cartLang()].cartCheckout
-      : "Checkout");
+  var text = (typeof translations !== "undefined" && translations[cartLang()])
+    ? translations[cartLang()].cartCheckout
+    : "Checkout";
+  link.innerHTML = '<i class="fa-solid fa-bag-shopping"></i> ' + MagizhamUI.escapeHtml(text);
   actions.insertBefore(link, actions.firstChild);
 }
 
@@ -417,14 +501,36 @@ document.addEventListener("click", function (e) {
   var addBtn = e.target.closest(".add-cart");
   if (addBtn) {
     var found = findProductFromButton(addBtn);
-    if (found) magizhamAddToCart(found.catId, found.product);
+    if (found) {
+      magizhamAddToCart(found.catId, found.product);
+      return;
+    }
+    // Product details page: the button lives outside a .product card.
+    var directId = parseInt(addBtn.getAttribute("data-product-id"), 10);
+    var qtyFieldId = addBtn.getAttribute("data-qty-from");
+    var qtyField = qtyFieldId ? document.getElementById(qtyFieldId) : null;
+    var directQty = qtyField ? qtyField.value : addBtn.getAttribute("data-qty") || 1;
+    if (directId) {
+      var directProduct = findCatalogueProduct(directId);
+      if (directProduct) {
+        magizhamAddToCart(addBtn.getAttribute("data-cat") || null, directProduct, directQty);
+      }
+    }
     return;
   }
 
   var buyBtn = e.target.closest(".buy-now");
   if (buyBtn) {
     var foundBuy = findProductFromButton(buyBtn);
-    if (foundBuy) magizhamBuyNow(foundBuy.product);
+    if (foundBuy) {
+      magizhamBuyNow(foundBuy.product);
+      return;
+    }
+    var buyId = parseInt(buyBtn.getAttribute("data-product-id"), 10);
+    if (buyId) {
+      var buyProduct = findCatalogueProduct(buyId);
+      if (buyProduct) magizhamBuyNow(buyProduct);
+    }
     return;
   }
 

@@ -81,7 +81,7 @@
 
     <a href="https://wa.me/919842805607" class="whatsapp-btn" data-key="whatsappBtn">
 
-      Order Now
+      Chat with us
 
     </a>
 
@@ -117,6 +117,10 @@
 
     <button type="button" class="mz-tab" data-tab="orders">
       <span data-key="adminOrders">Orders</span>
+    </button>
+
+    <button type="button" class="mz-tab" data-tab="reviews">
+      <span data-key="adminReviews">Reviews</span>
     </button>
 
     <button type="button" class="mz-tab" data-tab="users">
@@ -209,6 +213,8 @@
 
     <div class="mz-toolbar">
 
+      <input type="search" id="adminOrderSearch" data-key="adminSearchOrders" placeholder="Search order number, name or phone...">
+
       <select id="adminOrderFilter">
         <option value="" data-key="adminAllStatuses">All statuses</option>
         <option value="pending">pending</option>
@@ -227,16 +233,52 @@
 
         <thead>
           <tr>
-            <th data-key="adminColId">ID</th>
-            <th data-key="adminColCustomer">Customer</th>
+            <th data-key="adminOrders">Order</th>
             <th data-key="phoneLabel">Phone</th>
             <th data-key="cartTotal">Total</th>
+            <th data-key="adminColPayment">Payment</th>
             <th data-key="adminColStatus">Status</th>
             <th data-key="adminColActions">Actions</th>
           </tr>
         </thead>
 
         <tbody id="adminOrdersBody"></tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+  <!-- Reviews -->
+  <div class="mz-panel" data-panel="reviews">
+
+    <div class="mz-toolbar">
+
+      <select id="adminReviewFilter">
+        <option value="" data-key="adminAllReviews">All reviews</option>
+        <option value="pending" data-key="adminReviewPending">Pending approval</option>
+        <option value="approved" data-key="adminReviewApproved">Approved</option>
+      </select>
+
+    </div>
+
+    <div class="mz-table-wrap">
+
+      <table class="mz-table">
+
+        <thead>
+          <tr>
+            <th data-key="adminColId">ID</th>
+            <th data-key="adminColProduct">Product</th>
+            <th data-key="adminColCustomer">Customer</th>
+            <th data-key="adminColReview">Rating / comment</th>
+            <th data-key="adminColStatus">Status</th>
+            <th data-key="adminColActions">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="adminReviewsBody"></tbody>
 
       </table>
 
@@ -497,7 +539,7 @@
 
 </footer>
 
-<a href="https://wa.me/919842805607" class="floating-whatsapp" title="Order on WhatsApp" data-key="whatsappTooltip">
+<a href="https://wa.me/919842805607" class="floating-whatsapp" title="Chat with us on WhatsApp" data-key="whatsappTooltip">
 
   <i class="fab fa-whatsapp"></i>
 

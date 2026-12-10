@@ -131,7 +131,7 @@ Object.keys(products).forEach(function(key) {
       weight: prod.weight,
       price: prod.price,
       avail: prod.avail,
-      url: "category.html?type=" + key
+      url: "product-details.html?id=" + prod.id
     });
   });
 });

@@ -81,7 +81,7 @@
 
     <a href="https://wa.me/919842805607" class="whatsapp-btn" data-key="whatsappBtn">
 
-      Order Now
+      Chat with us
 
     </a>
 
@@ -127,11 +127,23 @@
 
         </div>
 
-        <div class="mz-field">
+        <div class="mz-field-row">
 
-          <label for="checkoutPhone" data-key="phoneLabel">Phone number</label>
+          <div class="mz-field">
 
-          <input type="tel" id="checkoutPhone" name="phone" autocomplete="tel" required>
+            <label for="checkoutPhone" data-key="phoneLabel">Phone number</label>
+
+            <input type="tel" id="checkoutPhone" name="phone" autocomplete="tel" required>
+
+          </div>
+
+          <div class="mz-field">
+
+            <label for="checkoutEmail" data-key="emailLabel">E-mail address</label>
+
+            <input type="email" id="checkoutEmail" name="email" autocomplete="email">
+
+          </div>
 
         </div>
 
@@ -140,6 +152,68 @@
           <label for="checkoutAddress" data-key="addressLabel">Delivery address</label>
 
           <textarea id="checkoutAddress" name="delivery_address" autocomplete="street-address" required></textarea>
+
+        </div>
+
+        <div class="mz-field-row">
+
+          <div class="mz-field">
+
+            <label for="checkoutCity" data-key="cityLabel">City / Town</label>
+
+            <input type="text" id="checkoutCity" name="city" autocomplete="address-level2">
+
+          </div>
+
+          <div class="mz-field">
+
+            <label for="checkoutDistrict" data-key="districtLabel">District</label>
+
+            <input type="text" id="checkoutDistrict" name="district" autocomplete="address-level1">
+
+          </div>
+
+        </div>
+
+        <div class="mz-field-row">
+
+          <div class="mz-field">
+
+            <label for="checkoutState" data-key="stateLabel">State</label>
+
+            <input type="text" id="checkoutState" name="state" autocomplete="address-level1">
+
+          </div>
+
+          <div class="mz-field">
+
+            <label for="checkoutPincode" data-key="pincodeLabel">PIN code</label>
+
+            <input type="text" id="checkoutPincode" name="pincode" inputmode="numeric" autocomplete="postal-code">
+
+          </div>
+
+        </div>
+
+        <div class="mz-field">
+
+          <label for="checkoutInstructions" data-key="instructionsLabel">Delivery instructions (optional)</label>
+
+          <textarea id="checkoutInstructions" name="delivery_instructions" rows="2"></textarea>
+
+        </div>
+
+        <div class="mz-cod-box">
+
+          <i class="fa-solid fa-money-bill-wave"></i>
+
+          <div>
+
+            <strong data-key="checkoutCodTitle">Cash on Delivery</strong>
+
+            <p data-key="checkoutCodNote">Pay in cash when your order is delivered. No online payment is required.</p>
+
+          </div>
 
         </div>
 
@@ -243,7 +317,7 @@
 
 </footer>
 
-<a href="https://wa.me/919842805607" class="floating-whatsapp" title="Order on WhatsApp" data-key="whatsappTooltip">
+<a href="https://wa.me/919842805607" class="floating-whatsapp" title="Chat with us on WhatsApp" data-key="whatsappTooltip">
 
   <i class="fab fa-whatsapp"></i>
 

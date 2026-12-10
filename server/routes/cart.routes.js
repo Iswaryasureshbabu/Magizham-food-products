@@ -22,7 +22,8 @@ const { validate } = require('../middleware/validate');
 const { requireAuth } = require('../middleware/auth');
 const asyncHandler = require('../utils/async-handler');
 const { ok, created, notFound, conflict, badRequest } = require('../utils/api-response');
-const { mapCartItem, toNumber } = require('../utils/mappers');
+const { mapCartItem, toNumber, formatPrice } = require('../utils/mappers');
+const { computeTotals } = require('../utils/pricing');
 
 const router = express.Router();
 
@@ -44,9 +45,23 @@ async function readCart(userId) {
 
   const items = rows.map(mapCartItem);
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const totalAmount = items.reduce((sum, item) => sum + toNumber(item.subtotal), 0);
+  const subtotal = items.reduce((sum, item) => sum + toNumber(item.subtotal), 0);
+  const totals = computeTotals(subtotal);
 
-  return { items, item_count: itemCount, total_amount: totalAmount };
+  return {
+    items,
+    item_count: itemCount,
+    subtotal: totals.subtotal,
+    subtotal_display: formatPrice(totals.subtotal),
+    delivery_charge: totals.delivery_charge,
+    delivery_charge_display: formatPrice(totals.delivery_charge),
+    total_amount: totals.total_amount,
+    total_amount_display: formatPrice(totals.total_amount),
+    delivery_fee: totals.delivery_fee,
+    free_delivery_threshold: totals.free_delivery_threshold,
+    amount_to_free_delivery: totals.amount_to_free_delivery,
+    free_delivery: totals.free_delivery
+  };
 }
 
 /** Fetch a single cart row that belongs to the given user. */

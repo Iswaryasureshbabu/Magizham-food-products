@@ -91,9 +91,9 @@ const translations = {
     // Cart
     cartTooltip: "View Cart",
 
-    // WhatsApp
-    whatsappBtn: "Order Now",
-    whatsappTooltip: "Order on WhatsApp",
+    // WhatsApp (enquiries only)
+    whatsappBtn: "Chat with us",
+    whatsappTooltip: "Chat with us on WhatsApp",
 
     // Category page breadcrumb
     breadcrumbHome: "Home",
@@ -125,8 +125,11 @@ const translations = {
     cartEmpty: "Your cart is empty",
     cartContinue: "Continue Shopping",
     cartTotal: "Total",
-    cartOrder: "Order on WhatsApp",
-    cartOrderIntro: "Hello! I would like to order:\n",
+    cartSubtotal: "Subtotal",
+    cartDelivery: "Delivery",
+    cartFreeDelivery: "Free",
+    cartFreeNote: "Free delivery on orders of ₹1,000 and above.",
+    cartAddMoreFree: "Add {n} more for free delivery",
     cartRemove: "Remove",
     cartQty: "Qty",
 
@@ -172,6 +175,48 @@ const translations = {
     checkoutNameRequired: "Please enter your name.",
     checkoutPhoneRequired: "Please enter a valid phone number.",
     checkoutAddressRequired: "Please enter a delivery address.",
+    checkoutEmailInvalid: "Please enter a valid e-mail address.",
+    checkoutPincodeInvalid: "Please enter a valid PIN code.",
+    cityLabel: "City / Town",
+    districtLabel: "District",
+    stateLabel: "State",
+    pincodeLabel: "PIN code",
+    instructionsLabel: "Delivery instructions (optional)",
+    checkoutCodTitle: "Cash on Delivery",
+    checkoutCodNote: "Pay in cash when your order is delivered. No online payment is required.",
+
+    // Order confirmation
+    confirmationTitle: "Order confirmed",
+    confirmationSubtitle: "Thank you! We have received your order and will call you before the delivery.",
+    confirmationMissing: "This order could not be found.",
+
+    // Product details & reviews
+    pdLoading: "Loading the product...",
+    pdNotFound: "This product could not be found.",
+    pdOptions: "Available sizes",
+    pdEnquiry: "Ask about this product",
+    pdEnquiryMessage: "Hello, I have a question about",
+    onlyLeft: "Only {n} left",
+    reviewsTitle: "Customer reviews",
+    reviewsWrite: "Write a review",
+    reviewsRating: "Your rating",
+    reviewsComment: "Your review (optional)",
+    reviewsSubmit: "Submit review",
+    reviewsLoginNote: "to write a review.",
+    reviewsNone: "No reviews yet. Be the first to review this product.",
+    reviewsThanks: "Thank you! Your review will appear once it has been approved.",
+
+    // Order status / payment labels
+    statusPending: "Pending",
+    statusConfirmed: "Confirmed",
+    statusProcessing: "Processing",
+    statusShipped: "Shipped",
+    statusDelivered: "Delivered",
+    statusCancelled: "Cancelled",
+    paymentPending: "Payment pending (COD)",
+    paymentPaid: "Paid",
+    paymentFailed: "Payment failed",
+    paymentRefunded: "Refunded",
 
     // Orders
     ordersTitle: "My orders",
@@ -182,6 +227,7 @@ const translations = {
     ordersTotal: "Total",
     ordersPhone: "Phone",
     ordersAddress: "Delivery address",
+    ordersPayment: "Payment",
 
     // Administration
     adminTitle: "Administration",
@@ -211,6 +257,15 @@ const translations = {
     adminColRole: "Role",
     adminColProducts: "Products",
     adminColOrders: "Orders",
+    adminReviews: "Reviews",
+    adminColPayment: "Payment",
+    adminColProduct: "Product",
+    adminColReview: "Rating / comment",
+    adminReviewRecent: "Pending review",
+    adminSearchOrders: "Search order number, name or phone...",
+    adminAllReviews: "All reviews",
+    adminReviewPending: "Pending approval",
+    adminReviewApproved: "Approved",
 
     // Footer
     footerTitle: "Magizham Food Products",
@@ -323,9 +378,9 @@ const translations = {
     // Cart
     cartTooltip: "\u0B95\u0BBE\u0BB0\u0BCD\u0B9F\u0BCD\u0B9F\u0BC8 \u0BAA\u0BBE\u0BB0\u0BCD\u0B95\u0BCD\u0B95",
 
-    // WhatsApp
-    whatsappBtn: "\u0B87\u0BAA\u0BCD\u0BAA\u0BCB\u0BA4\u0BC1 \u0B86\u0BB0\u0BCD\u0B9F\u0BB0\u0BCD \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BC1\u0B99\u0BCD\u0B95\u0BB3\u0BCD",
-    whatsappTooltip: "\u0BB5\u0BBE\u0B9F\u0BCD\u0BB8\u0BAA\u0BCD\u0BAA\u0BBF\u0BB2\u0BCD \u0B86\u0BB0\u0BCD\u0B9F\u0BB0\u0BCD \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BC1\u0B99\u0BCD\u0B95\u0BB3\u0BCD",
+    // WhatsApp (enquiries only)
+    whatsappBtn: "எங்களுடன் அரட்டையடிக்க",
+    whatsappTooltip: "வாட்ஸ்அப்பில் எங்களுடன் அரட்டையடிக்க",
 
     // Category page breadcrumb
     breadcrumbHome: "\u0BAE\u0BC1\u0B95\u0baa\u0BCD\u0baa\u0BC1",
@@ -357,8 +412,11 @@ const translations = {
     cartEmpty: "\u0B89\u0B99\u0BCD\u0B95\u0BB3\u0BCD \u0B95\u0BBE\u0BB0\u0BCD\u0B9F\u0BCD \u0B95\u0BBE\u0BB2\u0BBF\u0BAF\u0BBE\u0B95 \u0B89\u0BB3\u0BCD\u0BB3\u0BA4\u0BC1",
     cartContinue: "\u0BB7\u0BBE\u0BAA\u0BBF\u0B99\u0BCD \u0BA4\u0BCA\u0B9F\u0BB0\u0BB5\u0BC1\u0BAE\u0BCD",
     cartTotal: "\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD",
-    cartOrder: "\u0BB5\u0BBE\u0B9F\u0BCD\u0BB8\u0BAA\u0BCD\u0BAA\u0BBF\u0BB2\u0BCD \u0B86\u0BB0\u0BCD\u0B9F\u0BB0\u0BCD \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BC1\u0B99\u0BCD\u0B95\u0BB3\u0BCD",
-    cartOrderIntro: "\u0BB5\u0BA3\u0B95\u0BCD\u0B95\u0BAE\u0BCD! \u0BA8\u0BBE\u0BA9\u0BCD \u0B86\u0BB0\u0BCD\u0B9F\u0BB0\u0BCD \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF \u0BB5\u0BBF\u0BB0\u0BC1\u0BAE\u0BCD\u0BAA\u0BC1\u0B95\u0BBF\u0BB1\u0BC7\u0BA9\u0BCD:\n",
+    cartSubtotal: "துணைக்கூட்டு தொகை",
+    cartDelivery: "விநியோகம்",
+    cartFreeDelivery: "இலவசம்",
+    cartFreeNote: "₹1,000 மற்றும் அதற்கு மேல் ஆர்டர்களுக்கு இலவச விநியோகம்.",
+    cartAddMoreFree: "இலவச விநியோகத்திற்கு மேலும் {n} சேர்க்கவும்",
     cartRemove: "\u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1",
     cartQty: "\u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8",
 
@@ -404,6 +462,48 @@ const translations = {
     checkoutNameRequired: "\u0B89\u0B99\u0BCD\u0B95\u0BB3\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC8 \u0B89\u0BB3\u0BCD\u0BB3\u0BBF\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD.",
     checkoutPhoneRequired: "\u0B9A\u0BB0\u0BBF\u0BAF\u0BBE\u0BA9 \u0BA4\u0BCA\u0BB2\u0BC8\u0BAA\u0BC7\u0B9A\u0BBF \u0B8E\u0BA3\u0BCD\u0BA3\u0BC8 \u0B89\u0BB3\u0BCD\u0BB3\u0BBF\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD.",
     checkoutAddressRequired: "\u0BB5\u0BBF\u0BA8\u0BBF\u0BAF\u0BCB\u0B95 \u0BAE\u0BC1\u0B95\u0BB5\u0BB0\u0BBF\u0BAF\u0BC8 \u0B89\u0BB3\u0BCD\u0BB3\u0BBF\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD.",
+    checkoutEmailInvalid: "சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்.",
+    checkoutPincodeInvalid: "சரியான அஞ்சல் குறியீட்டை உள்ளிடவும்.",
+    cityLabel: "நகரம் / ஊர்",
+    districtLabel: "மாவட்டம்",
+    stateLabel: "மாநிலம்",
+    pincodeLabel: "அஞ்சல் குறியீடு",
+    instructionsLabel: "விநியோக குறிப்புகள் (விருப்பம்)",
+    checkoutCodTitle: "டெலிவரியில் பணம்",
+    checkoutCodNote: "ஆர்டர் விநியோகிக்கப்படும் போது பணமாக செலுத்தவும். ஆன்லைன் பணம் தேவையில்லை.",
+
+    // Order confirmation
+    confirmationTitle: "ஆர்டர் உறுதிசெய்யப்பட்டது",
+    confirmationSubtitle: "நன்றி! உங்கள் ஆர்டர் பெறப்பட்டது; விநியோகத்திற்கு முன் நாங்கள் உங்களை அழைப்போம்.",
+    confirmationMissing: "இந்த ஆர்டர் கிடைக்கவில்லை.",
+
+    // Product details & reviews
+    pdLoading: "பொருள் ஏற்றப்படுகிறது...",
+    pdNotFound: "இந்த பொருள் கிடைக்கவில்லை.",
+    pdOptions: "கிடைக்கும் அளவுகள்",
+    pdEnquiry: "இந்த பொருள் பற்றி கேளுங்கள்",
+    pdEnquiryMessage: "வணக்கம், இந்த பொருள் பற்றி எனக்கு ஒரு கேள்வி உள்ளது",
+    onlyLeft: "{n} மட்டுமே உள்ளன",
+    reviewsTitle: "வாடிக்கையாளர் மதிப்புரைகள்",
+    reviewsWrite: "மதிப்புரை எழுதுங்கள்",
+    reviewsRating: "உங்கள் மதிப்பீடு",
+    reviewsComment: "உங்கள் மதிப்புரை (விருப்பம்)",
+    reviewsSubmit: "மதிப்புரையை சமர்ப்பிக்கவும்",
+    reviewsLoginNote: "மதிப்புரை எழுத.",
+    reviewsNone: "இன்னும் மதிப்புரைகள் இல்லை. முதலில் மதிப்புரை எழுதுங்கள்.",
+    reviewsThanks: "நன்றி! உங்கள் மதிப்புரை அனுமதிக்கப்பட்ட பிறகு தோன்றும்.",
+
+    // Order status / payment labels
+    statusPending: "நிலுவையில்",
+    statusConfirmed: "உறுதிசெய்யப்பட்டது",
+    statusProcessing: "செயலாக்கத்தில்",
+    statusShipped: "அனுப்பப்பட்டது",
+    statusDelivered: "விநியோகிக்கப்பட்டது",
+    statusCancelled: "ரத்து செய்யப்பட்டது",
+    paymentPending: "பணம் நிலுவையில் (COD)",
+    paymentPaid: "செலுத்தப்பட்டது",
+    paymentFailed: "பணம் தோல்வி",
+    paymentRefunded: "திரும்பப்பெறப்பட்டது",
 
     // Orders
     ordersTitle: "\u0B8E\u0BA9\u0BA4\u0BC1 \u0B86\u0BB0\u0BCD\u0B9F\u0BB0\u0BCD\u0B95\u0BB3\u0BCD",
@@ -414,6 +514,7 @@ const translations = {
     ordersTotal: "\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD",
     ordersPhone: "\u0BA4\u0BCA\u0BB2\u0BC8\u0BAA\u0BC7\u0B9A\u0BBF",
     ordersAddress: "\u0BB5\u0BBF\u0BA8\u0BBF\u0BAF\u0BCB\u0B95 \u0BAE\u0BC1\u0B95\u0BB5\u0BB0\u0BBF",
+    ordersPayment: "பணம்",
 
     // Administration
     adminTitle: "\u0BA8\u0BBF\u0BB0\u0BCD\u0BB5\u0BBE\u0B95\u0BAE\u0BCD",
@@ -443,6 +544,15 @@ const translations = {
     adminColRole: "\u0BAA\u0B99\u0BCD\u0B95\u0BC1",
     adminColProducts: "\u0BAA\u0BCA\u0BB0\u0BC1\u0B9F\u0BCD\u0B95\u0BB3\u0BCD",
     adminColOrders: "\u0B86\u0BB0\u0BCD\u0B9F\u0BB0\u0BCD\u0B95\u0BB3\u0BCD",
+    adminReviews: "மதிப்புரைகள்",
+    adminColPayment: "பணம்",
+    adminColProduct: "பொருள்",
+    adminColReview: "மதிப்பீடு / கருத்து",
+    adminReviewRecent: "நிலுவை மதிப்புரை",
+    adminSearchOrders: "ஆர்டர் எண், பெயர் அல்லது தொலைபேசியைத் தேடுங்கள்...",
+    adminAllReviews: "அனைத்து மதிப்புரைகள்",
+    adminReviewPending: "அனுமதிக்க காத்திருக்கிறது",
+    adminReviewApproved: "அனுமதிக்கப்பட்டது",
 
     // Footer
     footerTitle: "\u0BAE\u0B95\u0BBF\u0BB4\u0BAE\u0BCD \u0B89\u0BA3\u0BB5\u0BC1\u0BAA\u0BCD \u0BAA\u0BCA\u0BB0\u0BC1\u0B9F\u0BCD\u0B95\u0BB3\u0BCD",

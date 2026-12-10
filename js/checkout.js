@@ -1,7 +1,8 @@
 // ==============================================
 // CHECKOUT PAGE
 // The order is placed with the API - prices, stock and totals are
-// calculated on the server, never in the browser.
+// calculated on the server, never in the browser. Payment is Cash on
+// Delivery; WhatsApp is only used for enquiries.
 // ==============================================
 
 (function () {
@@ -16,7 +17,9 @@
   var form = document.getElementById('checkoutForm');
   var nameInput = form.querySelector('[name="customer_name"]');
   var phoneInput = form.querySelector('[name="phone"]');
+  var emailInput = form.querySelector('[name="email"]');
   var addressInput = form.querySelector('[name="delivery_address"]');
+  var pincodeInput = form.querySelector('[name="pincode"]');
   var submitBtn = form.querySelector('[name="placeOrder"]');
   var alertBox = document.getElementById('formAlert');
   var lang = MagizhamUI.currentLang();
@@ -33,9 +36,19 @@
     return (t && t[key]) || fallback;
   }
 
+  function summaryRow(name, value, className) {
+    return '<div class="mz-summary-row' + (className ? ' ' + className : '') + '">' +
+      '<span>' + MagizhamUI.escapeHtml(name) + '</span>' +
+      '<span>' + MagizhamUI.escapeHtml(value) + '</span>' +
+    '</div>';
+  }
+
   MagizhamAuth.requireLogin()
     .then(function (user) {
-      if (user && user.name && nameInput && !nameInput.value) nameInput.value = user.name;
+      if (user) {
+        if (user.name && nameInput && !nameInput.value) nameInput.value = user.name;
+        if (user.email && emailInput && !emailInput.value) emailInput.value = user.email;
+      }
       return MagizhamAPI.getCart();
     })
     .then(function (cart) {
@@ -78,15 +91,17 @@
           '</div>';
       });
 
-      var total = items.reduce(function (sum, item) {
-        return sum + MagizhamUI.toNumber(item.unit_price) * (item.quantity || 0);
-      }, 0);
+      var subtotal = MagizhamUI.toNumber(cart.subtotal);
+      var deliveryCharge = MagizhamUI.toNumber(cart.delivery_charge);
+      var total = MagizhamUI.toNumber(cart.total_amount);
 
-      rows +=
-        '<div class="mz-summary-row mz-summary-total">' +
-          '<span>' + MagizhamUI.escapeHtml(label('cartTotal', 'Total')) + '</span>' +
-          '<span>' + MagizhamUI.escapeHtml(MagizhamUI.formatPrice(total)) + '</span>' +
-        '</div>';
+      rows += summaryRow(label('cartSubtotal', 'Subtotal'), MagizhamUI.formatPrice(subtotal), 'mz-summary-sub');
+      rows += summaryRow(
+        label('cartDelivery', 'Delivery'),
+        deliveryCharge === 0 ? label('cartFreeDelivery', 'Free') : MagizhamUI.formatPrice(deliveryCharge),
+        'mz-summary-sub'
+      );
+      rows += summaryRow(label('cartTotal', 'Total'), MagizhamUI.formatPrice(total), 'mz-summary-total');
 
       summaryBox.innerHTML = rows;
     })
@@ -103,7 +118,14 @@
     var payload = {
       customer_name: (nameInput.value || '').trim(),
       phone: (phoneInput.value || '').trim(),
-      delivery_address: (addressInput.value || '').trim()
+      email: (emailInput.value || '').trim(),
+      delivery_address: (addressInput.value || '').trim(),
+      city: (form.querySelector('[name="city"]').value || '').trim(),
+      district: (form.querySelector('[name="district"]').value || '').trim(),
+      state: (form.querySelector('[name="state"]').value || '').trim(),
+      pincode: (pincodeInput.value || '').trim(),
+      delivery_instructions: (form.querySelector('[name="delivery_instructions"]').value || '').trim(),
+      payment_method: 'cod'
     };
 
     if (payload.customer_name.length < 2) {
@@ -114,8 +136,16 @@
       MagizhamUI.setFieldError(phoneInput, label('checkoutPhoneRequired', 'Please enter a valid phone number.'));
       return;
     }
+    if (payload.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email)) {
+      MagizhamUI.setFieldError(emailInput, label('checkoutEmailInvalid', 'Please enter a valid e-mail address.'));
+      return;
+    }
     if (payload.delivery_address.length < 5) {
       MagizhamUI.setFieldError(addressInput, label('checkoutAddressRequired', 'Please enter a delivery address.'));
+      return;
+    }
+    if (payload.pincode && !/^[0-9]{4,10}$/.test(payload.pincode)) {
+      MagizhamUI.setFieldError(pincodeInput, label('checkoutPincodeInvalid', 'Please enter a valid PIN code.'));
       return;
     }
 
@@ -126,7 +156,7 @@
         var order = (data && data.order) || null;
         MagizhamUI.toast(label('checkoutSuccess', 'Your order has been placed.'), 'info');
         if (order && order.id) {
-          window.location.href = 'orders.html?placed=' + order.id;
+          window.location.href = 'order-confirmation.html?order=' + order.id;
         } else {
           window.location.href = 'orders.html';
         }
